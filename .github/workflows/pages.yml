@@ -18,7 +18,7 @@ jobs:
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
       - name: Prepare the pinned public app
         env:
-          SOURCE_SHA: 1c5c28154e4bbfe608864c7d27a06b269c69a5d6
+          SOURCE_SHA: 7e68046dbbcf48c6ece25529eedd03ec89257719
         run: |
           set -euo pipefail
           mkdir source site
@@ -27,7 +27,7 @@ jobs:
           from pathlib import Path
           import re, shutil
           source, site = Path('source'), Path('site')
-          for name in ('index.html test.html iphone-17.html app.bundle.js app.js welcome.js model.js nutrition.js groceries.js receipts.js storage.js personal.js mascot.js sw.js styles.css diary.css months.css board.css manifest.webmanifest manifest-kopilochka.webmanifest grocery-prices.json').split():
+          for name in ('index.html test.html iphone-17.html app.bundle.js app.js welcome.js envelope-film.js model.js nutrition.js groceries.js receipts.js storage.js personal.js mascot.js sw.js styles.css diary.css months.css board.css manifest.webmanifest manifest-kopilochka.webmanifest grocery-prices.json').split():
               path = source / name
               if path.is_file() and not path.is_symlink():
                   shutil.copyfile(path, site / name)
