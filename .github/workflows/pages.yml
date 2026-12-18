@@ -18,7 +18,7 @@ jobs:
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
       - name: Prepare the pinned public app
         env:
-          SOURCE_SHA: f070328498940479c43b55e416987753a77e0d13
+          SOURCE_SHA: 1c5c28154e4bbfe608864c7d27a06b269c69a5d6
         run: |
           set -euo pipefail
           mkdir source site
