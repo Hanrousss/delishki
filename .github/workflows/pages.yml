@@ -1,0 +1,66 @@
+name: Publish Delishki
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
+      - name: Prepare the pinned public app
+        env:
+          SOURCE_SHA: 95db0d75ad4be664e75bd44068a9c317ff446b81
+        run: |
+          set -euo pipefail
+          mkdir source site
+          curl --fail --silent --show-error --location --retry 3 "https://codeload.github.com/Hanrousss/moi-financi/tar.gz/$SOURCE_SHA" | tar -xz --strip-components=1 -C source
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, shutil
+          source, site = Path('source'), Path('site')
+          for name in ('index.html test.html iphone-17.html app.bundle.js app.js welcome.js model.js nutrition.js groceries.js receipts.js storage.js personal.js mascot.js sw.js styles.css diary.css months.css board.css manifest.webmanifest manifest-kopilochka.webmanifest grocery-prices.json').split():
+              path = source / name
+              if path.is_file() and not path.is_symlink():
+                  shutil.copyfile(path, site / name)
+          safe = {'.png','.jpg','.jpeg','.webp','.svg','.gif','.ico','.avif','.woff','.woff2','.ttf','.mp3','.wav','.ogg','.mp4','.webm'}
+          for name in ('assets','icons','fonts'):
+              for path in (source / name).rglob('*'):
+                  if path.is_file() and not path.is_symlink() and path.suffix.lower() in safe:
+                      target = site / path.relative_to(source)
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      shutil.copyfile(path, target)
+          for name in ('app.bundle.js','storage.js','app.js','sw.js'):
+              path = site / name
+              value = path.read_text().replace('personal-budget-private-v1','delishki-private-v1').replace('finansi-cloud-meta-v1','delishki-cloud-meta-v1').replace('moi-dengi-private-','delishki-pages-cache-')
+              path.write_text(value)
+          bundle, worker = [(site / name).read_text() for name in ('app.bundle.js','sw.js')]
+          assert "const DB_NAME='delishki-private-v1'" in bundle
+          assert "const FALLBACK_KEY='delishki-private-v1-state'" in bundle
+          assert "key.startsWith('delishki-pages-cache-')" in worker
+          assert 'moi-dengi-private-' not in worker and 'personal-budget-private-v1' not in bundle
+          assert 'Суши остались?' in bundle
+          assert 'lifie-pig-180.png' in (site / 'index.html').read_text()
+          for name in ('index.html','test.html','manifest-kopilochka.webmanifest','icons/lifie-pig-180.png'):
+              assert (site / name).is_file(), name
+          core = re.search(r'const CORE=\[(.*?)\];', worker, re.S).group(1)
+          for entry in re.findall(r"'([^']+)'", core):
+              path = entry.split('?', 1)[0].removeprefix('./')
+              assert not path or (site / path).is_file(), entry
+          PY
+          node --check site/app.bundle.js
+          node --check site/sw.js
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        with:
+          path: site
+      - name: Publish site
+        id: deploy
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
